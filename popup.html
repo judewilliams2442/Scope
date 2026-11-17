@@ -106,6 +106,25 @@
   }
   #settings-view { margin-top: 18px; }
   .view-heading { margin: 0; font-size: 15px; }
+  .policy-page-overview {
+    margin: 10px 0 12px;
+    padding: 10px 11px;
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    background: rgba(251, 246, 233, .72);
+  }
+  .policy-page-overview h3 {
+    margin: 0 0 4px;
+    color: var(--green-dark);
+    font-size: 11px;
+    letter-spacing: .04em;
+  }
+  .policy-page-overview p {
+    margin: 0;
+    color: var(--text);
+    font-size: 11px;
+    line-height: 1.55;
+  }
   .status, .error { margin: 10px 0 0; font-size: 12px; }
   .status { color: var(--muted); }
   .error { color: var(--red); }
@@ -195,6 +214,10 @@
     <button class="settings-open" id="settings-open" type="button" aria-controls="settings-view">
       <span aria-hidden="true">⚙️</span> Settings
     </button>
+    <section class="policy-page-overview" id="privacy-page-overview-section" aria-labelledby="privacy-overview-heading" hidden>
+      <h3 id="privacy-overview-heading">General privacy policy overview</h3>
+      <p id="privacy-page-overview"></p>
+    </section>
     <p class="status" id="status" role="status" aria-live="polite" hidden></p>
     <p class="error" id="err" role="alert" aria-live="assertive" hidden></p>
 
@@ -263,6 +286,10 @@
     <button class="settings-open" id="settings-open-terms" type="button" aria-controls="settings-view">
       <span aria-hidden="true">⚙️</span> Settings
     </button>
+    <section class="policy-page-overview" id="terms-page-overview-section" aria-labelledby="terms-overview-heading" hidden>
+      <h3 id="terms-overview-heading">General Terms of Service overview</h3>
+      <p id="terms-page-overview"></p>
+    </section>
     <div id="terms-out" hidden>
       <div class="result-head">
         <h2>Terms of Service summary</h2>

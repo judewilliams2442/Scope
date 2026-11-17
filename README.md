@@ -16,6 +16,11 @@ Open `popup.html?demo=1` in a plain tab for a canned UI preview that does not ma
 
 - `popup.js` grabs the open page's visible text **only when you press the button** (`activeTab`);
   it does not inspect pages in the background.
+- The extension watches browser tab navigation and attempts to open the popup automatically when
+  a privacy-policy or Terms-of-Service URL is detected. It also selects the matching popup mode
+  from the active tab URL or title. Chrome may restrict service-worker-triggered popup opening,
+  so the extension can also be opened normally from the toolbar on pages where browser policy
+  prevents automatic display.
 - `TermsOfService.js` provides the matching Terms of Service analyzer. The popup toggle switches
   between privacy-policy topics and terms-specific topics; the same backend validates exact
   supporting excerpts for either document type.

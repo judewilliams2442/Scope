@@ -441,7 +441,7 @@ function renderLegacy(analysis, sourceText, preferences) {
   ];
 }
 
-function render(analysis, sourceText, preferences) {
+function render(analysis, sourceText, preferences, showOverview = false) {
   if (!isRecord(analysis)) {
     throw new Error("The analysis response was incomplete. Please try again.");
   }
@@ -486,6 +486,20 @@ function render(analysis, sourceText, preferences) {
     show("err", "Nothing was found to analyze!");
     return false;
   }
+  let privacyOverview = typeof analysis.deal === "string"
+    ? analysis.deal.trim()
+    : "";
+  if (!privacyOverview) {
+    const overviewFindings = Array.isArray(analysis.findings)
+      ? analysis.findings
+          .map(({ explanation }) => typeof explanation === "string" ? explanation.trim() : "")
+          .filter(Boolean)
+          .slice(0, 3)
+      : [];
+    privacyOverview = overviewFindings.join(" ");
+  }
+  $("privacy-page-overview").textContent = privacyOverview;
+  $("privacy-page-overview-section").hidden = !showOverview || !privacyOverview;
   $("summary").replaceChildren(
     ...summaryItems.map((item) => textElement("li", "", item))
   );
@@ -533,6 +547,7 @@ function hideAll() {
     $(id).hidden = true;
   });
   $("out").hidden = true;
+  $("privacy-page-overview-section").hidden = true;
 }
 
 function showNoEnabledPreferences() {
@@ -561,6 +576,23 @@ async function initialize() {
   $("result-label").textContent = DEMO ? "Sample analysis" : "Analyzed by Mistral";
   if (DEMO) {
     $("privacy-note").textContent = "The demo preview does not send policy text.";
+  }
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const pageText = `${tab?.url ?? ""} ${tab?.title ?? ""}`.toLowerCase();
+    const isTermsPage = /\bterms\b|terms-of-service|terms_of_service|terms-and-conditions|tos/.test(pageText);
+    const isPrivacyPage = /privacy/.test(pageText);
+    if (isTermsPage && !isPrivacyPage) {
+      $("home-view").hidden = true;
+      $("terms-view").hidden = false;
+      $("privacy-mode").setAttribute("aria-pressed", "false");
+      $("terms-mode").setAttribute("aria-pressed", "true");
+      $("terms-privacy-mode").setAttribute("aria-pressed", "false");
+      $("terms-current-mode").setAttribute("aria-pressed", "true");
+      document.title = "Scope — Terms of Service Analysis";
+    }
+  } catch {
+    // The privacy view remains the default if tab details are unavailable.
   }
   $("out").querySelectorAll("details.result-section").forEach((section) => {
     section.addEventListener("toggle", updateSummaryToggle);
@@ -613,7 +645,8 @@ async function initialize() {
           DEMO_ANALYSIS,
           DEMO_ANALYSIS.ai_training.quote + " " +
             DEMO_ANALYSIS.red_flags.map(({ quote }) => quote).join(" "),
-          currentPreferences
+          currentPreferences,
+          true
         );
         return;
       }
@@ -640,7 +673,7 @@ async function initialize() {
         analysisController
       );
       $("status").hidden = true;
-      if (render(analysis, snapshot.text, currentPreferences)) {
+      if (render(analysis, snapshot.text, currentPreferences, true)) {
         try {
           await saveAnalysis(snapshot, analysis);
         } catch {

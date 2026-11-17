@@ -3,7 +3,7 @@
   "name": "Scope",
   "version": "0.1.0",
   "description": "Understand what a website's privacy policy and Terms of Service say.",
-  "permissions": ["activeTab", "scripting", "storage"],
+  "permissions": ["activeTab", "scripting", "storage", "tabs"],
   "host_permissions": ["https://heroic-banoffee-57c451.netlify.app/*"],
   "background": {
     "service_worker": "background.js"

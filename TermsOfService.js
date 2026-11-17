@@ -203,6 +203,26 @@
       return;
     }
 
+    const overview = typeof analysis.overview === "string"
+      ? analysis.overview.trim()
+      : typeof analysis.deal === "string"
+        ? analysis.deal.trim()
+        : "";
+    if (overview) {
+      $("terms-page-overview").textContent = overview;
+      $("terms-page-overview-section").hidden = false;
+    } else if (Array.isArray(analysis.findings) && analysis.findings.length) {
+      const explanations = analysis.findings
+        .map(({ explanation }) => typeof explanation === "string" ? explanation.trim() : "")
+        .filter(Boolean)
+        .slice(0, 3);
+      if (explanations.length) {
+        $("terms-page-overview").textContent =
+          explanations.join(" ");
+        $("terms-page-overview-section").hidden = false;
+      }
+    }
+
     const findings = analysis.findings.map((finding) => {
       const article = document.createElement("article");
       article.className = "finding";
@@ -270,6 +290,7 @@
   function resetResults() {
     ["terms-status", "terms-error", "terms-out", "terms-toggle-summaries"]
       .forEach((id) => { $(id).hidden = true; });
+    $("terms-page-overview-section").hidden = true;
   }
 
   $("privacy-mode").addEventListener("click", () => switchMode(false));

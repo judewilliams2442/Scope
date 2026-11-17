@@ -108,6 +108,8 @@ Analyze the entire supplied privacy policy for only the requested categories. Fo
 Return exactly one JSON object with no Markdown fences or text before or after it, using this shape:
 {
   "isPrivacyPolicy": true,
+  "deal": "One paragraph summarizing the policy's general contents, practices, and user choices.",
+  "deal_evidence": [{"quote": "Exact text copied from the policy supporting the summary."}],
   "findings": [
     {
       "category": "requested category",
@@ -136,6 +138,7 @@ Analyze the entire supplied Terms of Service for only the requested categories. 
 Return exactly one JSON object with no Markdown fences or text before or after it, using this shape:
 {
   "isTermsOfService": true,
+  "overview": "One paragraph summarizing the general rules and obligations stated in these terms.",
   "findings": [
     {
       "category": "requested category",
@@ -511,6 +514,7 @@ function validateAnalysis(value, policy, requestedCategories, documentType) {
     }
     return {
       isTermsOfService: true,
+      overview: boundedText(value.overview, 1_500),
       findings,
       unknowns: distinctUnknowns,
       confidence_note: boundedText(value.confidence_note, 500),
