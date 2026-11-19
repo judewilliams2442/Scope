@@ -1,7 +1,7 @@
 (() => {
   const $ = (id) => document.getElementById(id);
   const DEMO = new URLSearchParams(location.search).has("demo");
-  const API_ENDPOINT = "https://heroic-banoffee-57c451.netlify.app/api/fineprint";
+  const API_ENDPOINT = globalThis.ScopeConfig.apiEndpoint;
   const CATEGORIES = {
     account_termination: "Account termination and suspension",
     payment_fees: "Payments, fees, and subscriptions",
@@ -57,9 +57,9 @@
     else $("read").focus();
   }
 
-  async function pageText() {
+  async function pageSnapshot() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab || !tab.id) throw new Error("No active tab found.");
+    if (!tab || typeof tab.id !== "number") throw new Error("No active tab found.");
     if (
       tab.url?.startsWith("chrome://") ||
       tab.url?.startsWith("edge://") ||
@@ -71,20 +71,33 @@
     try {
       const results = await chrome.scripting.executeScript({
         target: { tabId: tab.id },
-        func: () => document.body?.innerText ?? "",
+        func: () => ({
+          text: document.body?.innerText ?? "",
+          url: location.href,
+          documentStart: performance.timeOrigin,
+        }),
       });
-      const text = results?.[0]?.result ?? "";
-      if (typeof text !== "string" || !text.trim()) {
+      const snapshot = results?.[0]?.result;
+      if (!isRecord(snapshot) ||
+          typeof snapshot.text !== "string" ||
+          !snapshot.text.trim() ||
+          typeof snapshot.url !== "string" ||
+          typeof snapshot.documentStart !== "number") {
         throw new Error("Nothing was found to analyze!");
       }
-      return text;
+      return {
+        tabId: tab.id,
+        url: snapshot.url,
+        documentStart: snapshot.documentStart,
+        text: snapshot.text,
+      };
     } catch (error) {
-      if (error instanceof Error &&
-          ["Nothing was found to analyze!", "Scope cannot inspect internal browser pages or the Web Store."]
-            .includes(error.message)) {
+      if (error instanceof Error && error.message === "Nothing was found to analyze!") {
         throw error;
       }
-      throw new Error("Could not read this page. Try reloading the tab and opening its terms of service.");
+      throw new Error(
+        "Could not read this page. If Scope opened automatically, close it and reopen it from the toolbar, then retry."
+      );
     }
   }
 
@@ -145,7 +158,7 @@
 
   async function analyze(text, activeController, categories, preferences) {
     if (new URL(API_ENDPOINT).hostname === "your-netlify-site.netlify.app") {
-      throw new Error("Configure API_ENDPOINT in TermsOfService.js with your own Netlify site URL before analyzing.");
+      throw new Error("Configure the API endpoint in api-config.js before analyzing.");
     }
     show("terms-status", "Sending terms text to Mistral for analysis…");
     let response;
@@ -182,6 +195,51 @@
     return validateAnalysis(result, text, preferences);
   }
 
+  async function restoreAnalysis(preferences) {
+    const [tab] = await chrome.tabs.query({
+      active: true,
+      currentWindow: true,
+    });
+    if (!tab || typeof tab.id !== "number" || tab.status !== "complete" ||
+        tab.url?.startsWith("chrome://") ||
+        tab.url?.startsWith("edge://") ||
+        tab.url?.includes("chromewebstore")) {
+      return;
+    }
+
+    const key = globalThis.ScopeAnalysisCache.key(tab.id, "terms");
+    const saved = await chrome.storage.local.get(key);
+    const cached = saved[key];
+    if (!isRecord(cached)) return;
+
+    const snapshot = await pageSnapshot();
+    const categories = settings.enabledTerms(preferences)
+      .map(({ category }) => category);
+    if (!globalThis.ScopeAnalysisCache.matches(
+      cached,
+      snapshot,
+      categories,
+      "terms"
+    )) {
+      await chrome.storage.local.remove(key);
+      show("terms-status", "The saved terms summary is out of date. Analyze this page again.");
+      return;
+    }
+    render(cached.analysis, snapshot.text);
+  }
+
+  async function saveAnalysis(snapshot, analysis, categories) {
+    await chrome.storage.local.set({
+      [globalThis.ScopeAnalysisCache.key(snapshot.tabId, "terms")]:
+        globalThis.ScopeAnalysisCache.createRecord(
+          snapshot,
+          categories,
+          analysis,
+          "terms"
+        ),
+    });
+  }
+
   function showNoEnabledPreferences() {
     $("terms-view").hidden = true;
     $("home-view").hidden = true;
@@ -200,7 +258,7 @@
   function render(analysis, sourceText) {
     if (analysis.notTerms) {
       show("terms-error", "This page may not be Terms of Service. Open the terms page and try again.");
-      return;
+      return false;
     }
 
     const overview = typeof analysis.overview === "string"
@@ -208,20 +266,8 @@
       : typeof analysis.deal === "string"
         ? analysis.deal.trim()
         : "";
-    if (overview) {
-      $("terms-page-overview").textContent = overview;
-      $("terms-page-overview-section").hidden = false;
-    } else if (Array.isArray(analysis.findings) && analysis.findings.length) {
-      const explanations = analysis.findings
-        .map(({ explanation }) => typeof explanation === "string" ? explanation.trim() : "")
-        .filter(Boolean)
-        .slice(0, 3);
-      if (explanations.length) {
-        $("terms-page-overview").textContent =
-          explanations.join(" ");
-        $("terms-page-overview-section").hidden = false;
-      }
-    }
+    $("terms-page-overview").textContent = overview;
+    $("terms-page-overview-section").hidden = !overview;
 
     const findings = analysis.findings.map((finding) => {
       const article = document.createElement("article");
@@ -266,6 +312,7 @@
     $("terms-confidence-section").hidden = !confidence;
     $("terms-out").hidden = false;
     updateSummaryToggle();
+    return true;
   }
 
   function visibleSections() {
@@ -290,6 +337,7 @@
   function resetResults() {
     ["terms-status", "terms-error", "terms-out", "terms-toggle-summaries"]
       .forEach((id) => { $(id).hidden = true; });
+    $("terms-page-overview").textContent = "";
     $("terms-page-overview-section").hidden = true;
   }
 
@@ -329,7 +377,7 @@
         return;
       }
       show("terms-status", "Reading the open page…");
-      const text = await pageText();
+      const snapshot = await pageSnapshot();
       if (controller.signal.aborted) {
         show("terms-status", "Analysis canceled.");
         return;
@@ -344,9 +392,15 @@
         showNoEnabledPreferences();
         return;
       }
-      const analysis = await analyze(text, controller, categories, preferences);
+      const analysis = await analyze(snapshot.text, controller, categories, preferences);
       $("terms-status").hidden = true;
-      render(analysis, text);
+      if (render(analysis, snapshot.text)) {
+        try {
+          await saveAnalysis(snapshot, analysis, categories);
+        } catch {
+          show("terms-status", "The analysis is ready, but the terms summary could not be saved on this device.");
+        }
+      }
     } catch (error) {
       $("terms-status").hidden = true;
       if (controller.signal.aborted) {
@@ -366,4 +420,5 @@
     $("terms-result-label").textContent = "Sample analysis";
     $("terms-privacy-note").textContent = "The demo preview does not send terms text.";
   }
+  globalThis.ScopeTerms = Object.freeze({ restoreAnalysis });
 })();

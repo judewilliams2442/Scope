@@ -1,8 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const DEMO = new URLSearchParams(location.search).has("demo");
 const settings = globalThis.ScopeSettings;
-const API_ENDPOINT = "https://heroic-banoffee-57c451.netlify.app/api/fineprint";
-const ANALYSIS_STORAGE_PREFIX = "scope-analysis-";
+const API_ENDPOINT = globalThis.ScopeConfig.apiEndpoint;
 let currentPreferences;
 let analysisController;
 
@@ -98,12 +97,10 @@ async function pageSnapshot() {
     if (error instanceof Error && error.message === "Nothing was found to analyze!") {
       throw error;
     }
-    throw new Error("Could not read this page. Try reloading the tab and opening its privacy policy.");
+    throw new Error(
+      "Could not read this page. If Scope opened automatically, close it and reopen it from the toolbar, then retry."
+    );
   }
-}
-
-function analysisStorageKey(tabId) {
-  return `${ANALYSIS_STORAGE_PREFIX}${tabId}`;
 }
 
 async function restoreAnalysis() {
@@ -118,33 +115,38 @@ async function restoreAnalysis() {
     return;
   }
 
-  const key = analysisStorageKey(tab.id);
+  const key = globalThis.ScopeAnalysisCache.key(tab.id, "privacy");
   const saved = await chrome.storage.local.get(key);
   const cached = saved[key];
   if (!isRecord(cached)) return;
 
   const snapshot = await pageSnapshot();
-  if (cached.url !== snapshot.url ||
-      cached.documentStart !== snapshot.documentStart) {
+  const categories = settings.enabled(currentPreferences)
+    .map(({ category }) => category);
+  if (!globalThis.ScopeAnalysisCache.matches(
+    cached,
+    snapshot,
+    categories,
+    "privacy"
+  )) {
     await chrome.storage.local.remove(key);
+    show("status", "The saved summary is out of date. Analyze this page again.");
     return;
   }
-  if (typeof cached.sourceText !== "string" || !isRecord(cached.analysis)) {
-    await chrome.storage.local.remove(key);
-    return;
-  }
-
-  render(cached.analysis, cached.sourceText, currentPreferences);
+  render(cached.analysis, snapshot.text, currentPreferences);
 }
 
-async function saveAnalysis(snapshot, analysis) {
+async function saveAnalysis(snapshot, analysis, preferences) {
+  const categories = settings.enabled(preferences)
+    .map(({ category }) => category);
   await chrome.storage.local.set({
-    [analysisStorageKey(snapshot.tabId)]: {
-      url: snapshot.url,
-      documentStart: snapshot.documentStart,
-      sourceText: snapshot.text,
-      analysis,
-    },
+    [globalThis.ScopeAnalysisCache.key(snapshot.tabId, "privacy")]:
+      globalThis.ScopeAnalysisCache.createRecord(
+        snapshot,
+        categories,
+        analysis,
+        "privacy"
+      ),
   });
 }
 
@@ -441,7 +443,7 @@ function renderLegacy(analysis, sourceText, preferences) {
   ];
 }
 
-function render(analysis, sourceText, preferences, showOverview = false) {
+function render(analysis, sourceText, preferences) {
   if (!isRecord(analysis)) {
     throw new Error("The analysis response was incomplete. Please try again.");
   }
@@ -463,9 +465,6 @@ function render(analysis, sourceText, preferences, showOverview = false) {
 
   const summaryItems = [];
   const showDeal = settings.enabled(preferences).length === settings.count;
-  if (showDeal && typeof analysis.deal === "string" && analysis.deal.trim()) {
-    summaryItems.push(analysis.deal.trim());
-  }
   const dealEvidence = [];
   if (showDeal && Array.isArray(analysis.deal_evidence)) {
     for (const item of analysis.deal_evidence) {
@@ -486,20 +485,11 @@ function render(analysis, sourceText, preferences, showOverview = false) {
     show("err", "Nothing was found to analyze!");
     return false;
   }
-  let privacyOverview = typeof analysis.deal === "string"
+  const privacyOverview = typeof analysis.deal === "string"
     ? analysis.deal.trim()
     : "";
-  if (!privacyOverview) {
-    const overviewFindings = Array.isArray(analysis.findings)
-      ? analysis.findings
-          .map(({ explanation }) => typeof explanation === "string" ? explanation.trim() : "")
-          .filter(Boolean)
-          .slice(0, 3)
-      : [];
-    privacyOverview = overviewFindings.join(" ");
-  }
   $("privacy-page-overview").textContent = privacyOverview;
-  $("privacy-page-overview-section").hidden = !showOverview || !privacyOverview;
+  $("privacy-page-overview-section").hidden = !privacyOverview;
   $("summary").replaceChildren(
     ...summaryItems.map((item) => textElement("li", "", item))
   );
@@ -579,10 +569,8 @@ async function initialize() {
   }
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    const pageText = `${tab?.url ?? ""} ${tab?.title ?? ""}`.toLowerCase();
-    const isTermsPage = /\bterms\b|terms-of-service|terms_of_service|terms-and-conditions|tos/.test(pageText);
-    const isPrivacyPage = /privacy/.test(pageText);
-    if (isTermsPage && !isPrivacyPage) {
+    const documentType = globalThis.ScopePageClassifier.classify(tab?.url, tab?.title);
+    if (documentType === "terms") {
       $("home-view").hidden = true;
       $("terms-view").hidden = false;
       $("privacy-mode").setAttribute("aria-pressed", "false");
@@ -622,6 +610,11 @@ async function initialize() {
     } catch {
       show("status", "Could not check for a saved summary. Analyze this page to continue.");
     }
+    try {
+      await globalThis.ScopeTerms.restoreAnalysis(currentPreferences);
+    } catch {
+      show("terms-status", "Could not check for a saved terms summary. Analyze this page to continue.");
+    }
   }
 
   $("cancel-analysis").addEventListener("click", () => {
@@ -645,8 +638,7 @@ async function initialize() {
           DEMO_ANALYSIS,
           DEMO_ANALYSIS.ai_training.quote + " " +
             DEMO_ANALYSIS.red_flags.map(({ quote }) => quote).join(" "),
-          currentPreferences,
-          true
+          currentPreferences
         );
         return;
       }
@@ -673,9 +665,9 @@ async function initialize() {
         analysisController
       );
       $("status").hidden = true;
-      if (render(analysis, snapshot.text, currentPreferences, true)) {
+      if (render(analysis, snapshot.text, currentPreferences)) {
         try {
-          await saveAnalysis(snapshot, analysis);
+          await saveAnalysis(snapshot, analysis, currentPreferences);
         } catch {
           show("status", "Analysis is ready, but the summary could not be saved on this device.");
         }

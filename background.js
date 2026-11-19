@@ -1,5 +1,7 @@
+importScripts("analysis-cache.js", "page-classifier.js");
+
 function clearTabAnalysis(tabId) {
-  chrome.storage.local.remove(`scope-analysis-${tabId}`).catch((error) => {
+  chrome.storage.local.remove(ScopeAnalysisCache.keysForTab(tabId)).catch((error) => {
     console.error("Could not clear the saved analysis for a navigated tab.", error);
   });
 }
@@ -7,18 +9,7 @@ function clearTabAnalysis(tabId) {
 const policyTabIds = new Set();
 
 function looksLikePolicyPage(url, title = "") {
-  const text = `${url ?? ""} ${title}`.toLowerCase();
-  const privacyTerms = [
-    "privacy-policy",
-    "privacy_policy",
-    "privacy",
-    "terms-of-service",
-    "terms_of_service",
-    "terms-and-conditions",
-    "terms",
-    "tos",
-  ];
-  return privacyTerms.some((term) => text.includes(term));
+  return ScopePageClassifier.classify(url, title) !== null;
 }
 
 async function openPolicyPopup(tab) {
@@ -26,6 +17,11 @@ async function openPolicyPopup(tab) {
     policyTabIds.delete(tab?.id);
     return;
   }
+  const [activeTab] = await chrome.tabs.query({
+    active: true,
+    lastFocusedWindow: true,
+  });
+  if (activeTab?.id !== tab.id) return;
   if (policyTabIds.has(tab.id)) return;
 
   policyTabIds.add(tab.id);
@@ -42,12 +38,16 @@ chrome.tabs.onUpdated.addListener((tabId, changeInfo) => {
     policyTabIds.delete(tabId);
   }
   if (changeInfo.status === "complete") {
-    chrome.tabs.get(tabId).then(openPolicyPopup).catch(() => {});
+    chrome.tabs.get(tabId).then(openPolicyPopup).catch((error) => {
+      console.debug("Could not inspect a completed tab for a policy page.", error);
+    });
   }
 });
 
 chrome.tabs.onActivated.addListener(({ tabId }) => {
-  chrome.tabs.get(tabId).then(openPolicyPopup).catch(() => {});
+  chrome.tabs.get(tabId).then(openPolicyPopup).catch((error) => {
+    console.debug("Could not inspect the active tab for a policy page.", error);
+  });
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {

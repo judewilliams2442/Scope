@@ -179,6 +179,7 @@ test("analyzes the complete policy and returns compatible, quoted JSON", async (
   assert.equal(lastChatRequest.model, "ministral-3b-latest");
   assert.equal(lastChatRequest.max_tokens, 4096);
   assert.equal(chatRequests.length, 1);
+  assert.match(lastChatRequest.messages[0].content, /general overview must also be limited/);
   assert.match(
     lastChatRequest.messages[1].content,
     /Requested categories: .*location_tracking.*ai_training/
@@ -200,6 +201,22 @@ test("analyzes the complete policy and returns compatible, quoted JSON", async (
       assert.ok(POLICY.includes(evidence.quote));
     }
   }
+});
+
+test("keeps the overview paragraph when its optional evidence quote is not verifiable", async () => {
+  const analysis = validAnalysis();
+  analysis.deal_evidence = [{ quote: "This quotation is not in the policy." }];
+  installMistral({ completion: analysis });
+
+  const response = await handler(request({
+    policy: POLICY,
+    categories: ["pii_collection"],
+  }));
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.deal, analysis.deal);
+  assert.deepEqual(result.deal_evidence, []);
 });
 
 test("analyzes Terms of Service using terms categories and exact evidence", async () => {
@@ -233,7 +250,9 @@ test("analyzes Terms of Service using terms categories and exact evidence", asyn
   assert.equal(result.findings[0].evidence[0].quote, terms);
   assert.equal(result.unknowns.length, TERMS_CATEGORIES_FOR_TEST.length - 1);
   assert.match(lastChatRequest.messages[0].content, /Terms of Service analyst/);
+  assert.match(lastChatRequest.messages[0].content, /limit it to the requested categories/);
   assert.match(lastChatRequest.messages[1].content, /Requested categories: account_termination/);
+  assert.match(lastChatRequest.messages[1].content, /Only cover the requested categories/);
   assert.ok(lastChatRequest.messages[1].content.endsWith(terms));
 });
 
@@ -306,8 +325,88 @@ test("recognizes tracking language without a location keyword", async () => {
 
   assert.equal(response.status, 200);
   assert.equal(result.findings[0].category, "location_tracking");
+  assert.equal(result.findings[0].status, "cannot_determine");
   assert.equal(result.findings[0].evidence[0].quote, policy);
   assert.deepEqual(result.unknowns, []);
+});
+
+test("keyword fallback requires category context for ads and third-party sharing", async () => {
+  const cases = [
+    {
+      category: "targeted_advertising",
+      policy: "The page displays ads throughout the site.",
+    },
+    {
+      category: "third_party_sharing",
+      policy: "Our partners attend community events.",
+    },
+    {
+      category: "retention_deletion",
+      policy: "We store your selected theme locally.",
+    },
+  ];
+
+  for (const { category, policy } of cases) {
+    const analysis = validAnalysis();
+    analysis.findings = [];
+    analysis.unknowns = [{ category, explanation: "The practice is not established." }];
+    installMistral({ completion: analysis });
+
+    const response = await handler(request({ policy, categories: [category] }));
+    const result = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.deepEqual(result.findings, []);
+    assert.deepEqual(result.unknowns.map(({ category: item }) => item), [category]);
+  }
+});
+
+test("keyword fallback marks contextual references as uncertain", async () => {
+  const analysis = validAnalysis();
+  analysis.findings = [];
+  analysis.unknowns = [{
+    category: "third_party_sharing",
+    explanation: "The model did not establish the practice.",
+  }];
+  installMistral({ completion: analysis });
+
+  const response = await handler(request({
+    policy: "We share data with service providers.",
+    categories: ["third_party_sharing"],
+  }));
+  const result = await response.json();
+
+  assert.equal(response.status, 200);
+  assert.equal(result.findings[0].status, "cannot_determine");
+  assert.equal(
+    result.findings[0].evidence[0].quote,
+    "We share data with service providers."
+  );
+});
+
+test("keyword fallback recognizes category phrases split across lines", async () => {
+  const cases = [
+    { category: "pii_collection", policy: "We collect account\ninformation." },
+    {
+      category: "third_party_sharing",
+      policy: "We share data with\nservice providers.",
+    },
+  ];
+
+  for (const { category, policy } of cases) {
+    const analysis = validAnalysis();
+    analysis.findings = [];
+    analysis.unknowns = [{ category, explanation: "The practice is not established." }];
+    installMistral({ completion: analysis });
+
+    const response = await handler(request({ policy, categories: [category] }));
+    const result = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(result.findings[0].category, category);
+    assert.equal(result.findings[0].status, "cannot_determine");
+    assert.equal(result.findings[0].evidence[0].quote, policy);
+  }
 });
 
 test("finds category terms near the end of the complete policy text", async () => {
@@ -346,6 +445,7 @@ test("sends only selected preferences and limits the response to those categorie
   assert.equal(response.status, 200);
   assert.equal(chatRequests.length, 1);
   assert.match(lastChatRequest.messages[1].content, /Requested categories: targeted_advertising/);
+  assert.match(lastChatRequest.messages[1].content, /Only cover the requested categories/);
   assert.deepEqual(result.findings, []);
   assert.deepEqual(result.unknowns.map(({ category }) => category), ["targeted_advertising"]);
 });
@@ -393,6 +493,22 @@ test("rejects oversized policies without truncating or calling Mistral", async (
 
   assert.equal(response.status, 413);
   assert.match(result.error, /No text was truncated/);
+  assert.equal(fetchCount, 0);
+});
+
+test("rejects oversized JSON bodies without relying on Content-Length", async () => {
+  let fetchCount = 0;
+  globalThis.fetch = async () => {
+    fetchCount += 1;
+    throw new Error("should not be called");
+  };
+  const response = await handler(request({
+    policy: "a".repeat(200_001),
+  }));
+  const result = await response.json();
+
+  assert.equal(response.status, 413);
+  assert.match(result.error, /request is too large/);
   assert.equal(fetchCount, 0);
 });
 

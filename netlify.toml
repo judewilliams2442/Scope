@@ -6,3 +6,8 @@
   to = "/.netlify/functions/fineprint"
   status = 200
   force = true
+
+  [redirects.rate_limit]
+    window_limit = 10
+    window_size = 60
+    aggregate_by = ["ip", "domain"]

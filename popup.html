@@ -214,10 +214,6 @@
     <button class="settings-open" id="settings-open" type="button" aria-controls="settings-view">
       <span aria-hidden="true">⚙️</span> Settings
     </button>
-    <section class="policy-page-overview" id="privacy-page-overview-section" aria-labelledby="privacy-overview-heading" hidden>
-      <h3 id="privacy-overview-heading">General privacy policy overview</h3>
-      <p id="privacy-page-overview"></p>
-    </section>
     <p class="status" id="status" role="status" aria-live="polite" hidden></p>
     <p class="error" id="err" role="alert" aria-live="assertive" hidden></p>
 
@@ -229,6 +225,10 @@
       <button class="collapse-toggle" id="toggle-summaries" type="button" hidden>Collapse All</button>
       <details class="result-section" open>
         <summary class="section-label">Privacy overview</summary>
+        <section class="policy-page-overview" id="privacy-page-overview-section" aria-labelledby="privacy-overview-heading" hidden>
+          <h3 id="privacy-overview-heading">General privacy policy overview</h3>
+          <p id="privacy-page-overview"></p>
+        </section>
         <ul class="summary" id="summary"></ul>
         <div id="deal-evidence"></div>
       </details>
@@ -269,7 +269,7 @@
       </details>
     </div>
 
-    <p class="foot" id="privacy-note">Page text is sent to your Scope backend and Mistral for analysis. The summary and source text are saved only in this browser until the page reloads.</p>
+    <p class="foot" id="privacy-note">The complete page text is sent to your Scope backend and Mistral for analysis. The summary and source text are saved only in this browser until the page changes.</p>
   </section>
 
   <section id="terms-view" aria-labelledby="terms-heading" hidden>
@@ -309,12 +309,12 @@
         <p class="confidence" id="terms-confidence"></p>
       </details>
     </div>
-    <p class="foot" id="terms-privacy-note">Page text is sent to your Scope backend and Mistral for analysis. Scope does not store it.</p>
+    <p class="foot" id="terms-privacy-note">The complete page text is sent to your Scope backend and Mistral for analysis. The summary and source text are saved only in this browser until the page changes.</p>
   </section>
 
   <section id="settings-view" aria-labelledby="settings-heading" hidden>
     <h2 class="view-heading" id="settings-heading" tabindex="-1">Summary Preferences</h2>
-    <p class="preferences-intro">Choose which topics may appear in each type of summary. Disabled topics are excluded.</p>
+    <p class="preferences-intro">Choose which topics appear in the overview and detailed findings. The complete page text is still sent for analysis.</p>
     <p class="status" id="settings-message" role="status" aria-live="polite" hidden></p>
     <section class="preference-group" aria-labelledby="policy-preferences-heading">
       <h3 id="policy-preferences-heading">Privacy Policy Summarizer</h3>
@@ -332,7 +332,10 @@
   </section>
 </main>
 <script src="settings.js"></script>
-<script src="popup.js"></script>
+<script src="api-config.js"></script>
+<script src="analysis-cache.js"></script>
+<script src="page-classifier.js"></script>
 <script src="TermsOfService.js"></script>
+<script src="popup.js"></script>
 </body>
 </html>
