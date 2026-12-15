@@ -187,6 +187,7 @@
   li { margin: 3px 0; font-size: 11px; }
   .confidence { margin: 10px 0 0; padding: 8px 10px; border-radius: 5px; background: var(--blue-soft); color: #304F62; font-size: 10px; }
   .foot { margin: 14px 0 0; color: var(--muted); font-size: 10px; text-align: center; }
+  .foot a { color: var(--green-dark); font-weight: 700; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -269,7 +270,7 @@
       </details>
     </div>
 
-    <p class="foot" id="privacy-note">The complete page text is sent to your Scope backend and Mistral for analysis. The summary and source text are saved only in this browser until the page changes.</p>
+    <p class="foot" id="privacy-note">When you analyze a page, its text is sent to Scope's Netlify service and Mistral. The result and source text are saved in this browser until the tab navigates or closes. <a href="https://heroic-banoffee-57c451.netlify.app/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a></p>
   </section>
 
   <section id="terms-view" aria-labelledby="terms-heading" hidden>
@@ -309,7 +310,7 @@
         <p class="confidence" id="terms-confidence"></p>
       </details>
     </div>
-    <p class="foot" id="terms-privacy-note">The complete page text is sent to your Scope backend and Mistral for analysis. The summary and source text are saved only in this browser until the page changes.</p>
+    <p class="foot" id="terms-privacy-note">When you analyze a page, its text is sent to Scope's Netlify service and Mistral. The result and source text are saved in this browser until the tab navigates or closes. <a href="https://heroic-banoffee-57c451.netlify.app/privacy.html" target="_blank" rel="noopener noreferrer">Privacy Policy</a></p>
   </section>
 
   <section id="settings-view" aria-labelledby="settings-heading" hidden>
