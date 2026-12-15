@@ -3,6 +3,9 @@
 A Chrome extension that analyzes the privacy policy or Terms of Service open in your browser and
 presents the available findings in plain language, with supporting excerpts where available.
 
+The standalone privacy policy is in `privacy.html`. Ensure the Netlify publish directory includes
+this file and its referenced logo and font assets before publishing its URL.
+
 ## Run it (2 minutes)
 
 1. Chrome → `chrome://extensions` → turn on **Developer mode** (top right).

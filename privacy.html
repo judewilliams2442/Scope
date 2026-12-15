@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Privacy Policy for the Scope Chrome extension.">
+  <title>Privacy Policy — Scope</title>
+  <style>
+    @font-face {
+      font-family: "Spectral";
+      src: url("fonts/spectral-regular.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+    :root {
+      color-scheme: light;
+      --green: #386C4E;
+      --green-dark: #294D39;
+      --green-soft: #E7EBDD;
+      --blue-soft: #E2E9E8;
+      --blue: #35677A;
+      --background: #F3EAD7;
+      --surface: #FBF6E9;
+      --text: #302B22;
+      --muted: #756C5D;
+      --border: #D8CBAF;
+      --focus: #176B9A;
+    }
+    * { box-sizing: border-box; }
+    body {
+      min-width: 320px;
+      margin: 0;
+      background:
+        radial-gradient(ellipse at 16% 12%, rgba(255,255,255,.62), transparent 48%),
+        radial-gradient(ellipse at 88% 82%, rgba(153,113,55,.1), transparent 45%),
+        repeating-linear-gradient(0deg, rgba(105,78,40,.035) 0, rgba(105,78,40,.035) 1px, transparent 1px, transparent 4px),
+        var(--background);
+      color: var(--text);
+      font: 16px/1.65 "Spectral", Georgia, serif;
+    }
+    main {
+      width: min(100% - 32px, 780px);
+      margin: 32px auto;
+      padding: clamp(22px, 5vw, 48px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: rgba(251, 246, 233, .94);
+      box-shadow: 0 12px 36px rgba(111, 82, 39, .12);
+    }
+    header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-mark { width: 52px; height: 52px; object-fit: contain; border-radius: 10px; }
+    .brand-name { margin: 0; color: var(--green-dark); font-size: 30px; line-height: 1.15; }
+    .brand-tagline { margin: 4px 0 0; color: var(--muted); font-size: 13px; font-weight: 700; }
+    .eyebrow {
+      margin: 26px 0 4px;
+      color: var(--blue);
+      font: 700 12px/1.4 Arial, sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+    }
+    h2 { margin: 0 0 8px; color: var(--green-dark); font-size: clamp(27px, 6vw, 38px); line-height: 1.2; }
+    .updated { margin: 0 0 24px; color: var(--muted); font-size: 14px; }
+    .intro {
+      margin: 0 0 24px;
+      padding: 14px 16px;
+      border-left: 3px solid var(--green);
+      border-radius: 0 7px 7px 0;
+      background: var(--green-soft);
+    }
+    section { padding: 17px 0; border-top: 1px solid var(--border); }
+    h3 { margin: 0 0 7px; color: var(--green-dark); font-size: 20px; line-height: 1.35; }
+    p { margin: 7px 0; }
+    ul { margin: 8px 0 0; padding-left: 23px; }
+    li { margin: 5px 0; }
+    a { color: #24566A; text-decoration-thickness: 1px; text-underline-offset: 3px; overflow-wrap: anywhere; }
+    a:hover { color: var(--green-dark); }
+    :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+    .contact-placeholder {
+      padding: 12px 14px;
+      border: 1px solid #D7B978;
+      border-radius: 7px;
+      background: #F5EBCF;
+    }
+    footer { margin-top: 18px; color: var(--muted); font-size: 13px; text-align: center; }
+    @media (max-width: 480px) {
+      main { width: 100%; margin: 0; padding: 24px 20px 30px; border: 0; border-radius: 0; }
+      .brand-mark { width: 44px; height: 44px; }
+      body { font-size: 15px; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <header>
+      <img class="brand-mark" src="Scope_Logo.png" alt="">
+      <div>
+        <p class="brand-name">Scope</p>
+        <p class="brand-tagline">Understand what a website's policy says.</p>
+      </div>
+    </header>
+
+    <p class="eyebrow">Privacy</p>
+    <h2>Privacy Policy</h2>
+    <p class="updated">Last updated: December 15, 2026</p>
+    <p class="intro">Scope analyzes a privacy policy or Terms of Service page when you ask it to. To produce the analysis, the page's visible text is sent to Scope's Netlify service and then to Mistral AI.</p>
+
+    <section>
+      <h3>Information Scope accesses</h3>
+      <p>Scope checks the active browser tab's address and title to identify likely policy pages and may open its popup. When you choose <strong>Analyze this page</strong>, Scope reads the visible text of that page, which may include personal or sensitive information displayed on it. It does not send the page text for analysis just because you visit it or because the popup opens. When restoring a saved result, Scope may reread the page locally to check whether the saved result still matches.</p>
+      <p>The extension's analysis request contains the page text, the document type (privacy policy or Terms of Service), and the analysis topics you selected. The request does not include the page address or browser tab ID. As with any internet request, service providers may receive connection information such as your IP address.</p>
+    </section>
+
+    <section>
+      <h3>How analysis is processed</h3>
+      <p>The extension sends the request to Scope's Netlify-hosted function. That function validates the request and forwards the full page text and selected topics to Mistral's chat-completions service. Mistral returns an analysis to the function, which checks and returns the result to the extension.</p>
+      <p>Turning off topics changes which topics are analyzed; it does not remove other page text from the request when you run an analysis. The extension does not send page text directly to Mistral or include the Mistral API key in the extension.</p>
+    </section>
+
+    <section>
+      <h3>Storage on your device</h3>
+      <p>Scope stores your summary preferences in Chrome's local extension storage. It also stores analysis results and the source page text, together with the page address and selected topics, so results can be restored while you remain on that page. Scope is designed to clear a tab's saved analysis when that tab navigates or closes. These saved items are stored on your device, not in a Scope user account.</p>
+    </section>
+
+    <section>
+      <h3>Service providers and retention</h3>
+      <p>Netlify hosts and runs Scope's analysis function, and Mistral AI processes the submitted text to generate results. The function code does not write page text or results to a database or file. However, we have not verified how long Netlify retains platform logs or how Mistral handles or retains API requests under the account configuration used for Scope. Those provider retention details are not established by the extension code; please consult their current privacy terms and confirm the account settings before relying on a particular retention period.</p>
+      <p>The code reviewed does not implement a Scope account, advertising, or analytics service. The network providers may process connection and operational data as part of delivering their services; their handling is governed by their own terms and practices.</p>
+    </section>
+
+    <section>
+      <h3>Your choices</h3>
+      <p>You choose whether to analyze a page and which topics to include. You can change your topic preferences in Scope's Settings. Preferences and saved analyses are held in Chrome's local extension storage; you can manage extension data through Chrome. Do not analyze pages containing information you do not want sent to the providers described above.</p>
+    </section>
+
+    <section>
+      <h3>Contact</h3>
+      <p class="contact-placeholder"><strong>Before publishing:</strong> replace this notice with a monitored privacy contact email address so users can reach the Scope developers with questions.</p>
+    </section>
+
+    <footer>Scope — Privacy Policy</footer>
+  </main>
+</body>
+</html>
