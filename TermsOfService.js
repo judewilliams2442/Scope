@@ -96,7 +96,7 @@
         throw error;
       }
       throw new Error(
-        "Could not read this page. If Scope opened automatically, close it and reopen it from the toolbar, then retry."
+        "Could not read this page. Open Scope from the toolbar and grant access to this site if prompted."
       );
     }
   }
@@ -356,11 +356,22 @@
   });
   $("cancel-terms-analysis").addEventListener("click", () => controller?.abort());
   $("analyze-terms").addEventListener("click", async () => {
+    if (!DEMO && !globalThis.ScopeSettings.enabledTerms(
+      globalThis.ScopeSettings.current()
+    ).length) {
+      resetResults();
+      showNoEnabledPreferences();
+      return;
+    }
+    const pageAccess = DEMO
+      ? Promise.resolve()
+      : globalThis.ScopePageAccess.requestAccessForPopup(chrome);
     resetResults();
     $("analyze-terms").disabled = true;
     $("cancel-terms-analysis").hidden = false;
     controller = new AbortController();
     try {
+      await pageAccess;
       let preferences = await settings.refresh();
       let categories = settings.enabledTerms(preferences).map(({ category }) => category);
       if (!categories.length) {

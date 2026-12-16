@@ -98,7 +98,7 @@ async function pageSnapshot() {
       throw error;
     }
     throw new Error(
-      "Could not read this page. If Scope opened automatically, close it and reopen it from the toolbar, then retry."
+      "Could not read this page. Open Scope from the toolbar and grant access to this site if prompted."
     );
   }
 }
@@ -563,12 +563,27 @@ function showView(view) {
 
 async function initialize() {
   hideAll();
+  $("read").disabled = true;
+  $("analyze-terms").disabled = true;
   $("result-label").textContent = DEMO ? "Sample analysis" : "Analyzed by Mistral";
   if (DEMO) {
     $("privacy-note").textContent = "The demo preview does not send policy text.";
   }
   try {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    let wasOpenedAutomatically = false;
+    if (typeof tab?.id === "number") {
+      try {
+        wasOpenedAutomatically =
+          await globalThis.ScopePageAccess.consumeAutomaticPopupMarker(
+            chrome.storage.session,
+            tab.id
+          );
+      } catch (error) {
+        console.error("Could not determine how Scope's popup was opened.", error);
+      }
+    }
+    globalThis.ScopePageAccess.setPopupContext(tab, wasOpenedAutomatically);
     const documentType = globalThis.ScopePageClassifier.classify(tab?.url, tab?.title);
     if (documentType === "terms") {
       $("home-view").hidden = true;
@@ -617,16 +632,28 @@ async function initialize() {
     }
   }
 
+  $("read").disabled = false;
+  $("analyze-terms").disabled = false;
+
   $("cancel-analysis").addEventListener("click", () => {
     analysisController?.abort();
   });
 
   $("read").addEventListener("click", async () => {
+    if (!DEMO && !settings.enabled(settings.current()).length) {
+      hideAll();
+      showNoEnabledPreferences();
+      return;
+    }
+    const pageAccess = DEMO
+      ? Promise.resolve()
+      : globalThis.ScopePageAccess.requestAccessForPopup(chrome);
     hideAll();
     $("read").disabled = true;
     $("cancel-analysis").hidden = false;
     analysisController = new AbortController();
     try {
+      await pageAccess;
       currentPreferences = await settings.refresh();
       if (!settings.enabled(currentPreferences).length) {
         showNoEnabledPreferences();

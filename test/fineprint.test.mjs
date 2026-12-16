@@ -7,6 +7,8 @@ import {
 import { handler } from "../netlify/functions/fineprint.mjs";
 
 const EXTENSION_ORIGIN = "chrome-extension://abcdefghijklmnopabcdefghijklmnop";
+const BUILT_IN_EXTENSION_ORIGIN =
+  "chrome-extension://dfbdheagddjfckjgpjoigkknjiiccgmm";
 const CATEGORIES_FOR_TEST = new Set([
   "location_tracking",
   "ai_training",
@@ -704,6 +706,19 @@ test("validates request shape, methods, and allowed origins", async () => {
 
   response = await handler(request({ policy: POLICY }, { origin: "chrome-extension://not-allowed" }));
   assert.equal(response.status, 403);
+});
+
+test("allows the pinned unpacked extension origin without environment configuration", async () => {
+  process.env.SCOPE_ALLOWED_ORIGINS = "";
+  const response = await handler(
+    request({}, { method: "OPTIONS", origin: BUILT_IN_EXTENSION_ORIGIN })
+  );
+
+  assert.equal(response.status, 204);
+  assert.equal(
+    response.headers.get("access-control-allow-origin"),
+    BUILT_IN_EXTENSION_ORIGIN
+  );
 });
 
 test("fails clearly when required server configuration is missing", async () => {

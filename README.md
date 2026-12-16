@@ -17,13 +17,14 @@ Open `popup.html?demo=1` in a plain tab for a canned UI preview that does not ma
 
 ## How it works
 
-- `popup.js` grabs the open page's visible text **only when you press the button** (`activeTab`);
-  it does not inspect pages in the background.
+- `popup.js` grabs the open page's visible text **only when you press the button**. A toolbar
+  click uses temporary `activeTab` access; if Scope opened automatically, Analyze requests
+  permission for only that site. That optional permission remains until you revoke it in Chrome.
+  The extension does not inspect page text in the background.
 - The extension watches browser tab navigation and attempts to open the popup automatically when
   the active tab URL or title looks like a privacy policy or Terms of Service. Detection is
   heuristic; Chrome may restrict service-worker-triggered popup opening, so the extension can
-  also be opened normally from the toolbar. If an automatically opened popup cannot read the page,
-  close it and reopen Scope from the toolbar to grant temporary `activeTab` access.
+  also be opened normally from the toolbar.
 - `TermsOfService.js` provides the matching Terms of Service analyzer. The popup toggle switches
   between privacy-policy topics and terms-specific topics; the same backend validates exact
   supporting excerpts for either document type.
@@ -85,20 +86,25 @@ not deployed):
 
 - `MISTRAL_API_KEY`: a server-side Mistral API key.
 - `MISTRAL_MODEL`: an inference model available to that key, such as `ministral-3b-latest`.
-- `SCOPE_ALLOWED_ORIGINS`: the exact extension origin, `chrome-extension://<extension-id>`.
+- `SCOPE_ALLOWED_ORIGINS`: optional comma-separated additional extension origins. The origin
+  pinned in `manifest.json` is already allowed by the function.
 - `MISTRAL_CONTEXT_TOKENS`: optional override only if the Mistral model listing does not return
   `max_context_length`; set it to the model's documented context limit.
 
-For an unpacked extension, copy its ID from the card on `chrome://extensions` with Developer
-mode enabled. Use the published extension ID for a store release.
+The `key` in `manifest.json` pins the extension ID, so unpacked installs on different computers
+share the same origin: `chrome-extension://dfbdheagddjfckjgpjoigkknjiiccgmm`. The Netlify
+function allows this origin by default; no per-computer allowlist update is needed. Before a
+Chrome Web Store release, use the public key from the Web Store developer dashboard in the
+manifest and update the function's built-in origin if the store ID differs.
 
 The redirect limits requests to 10 per minute per IP and domain. Netlify's per-IP rate limit is not
 a global spend cap; configure account-level usage controls and monitor Mistral usage as well.
 
-For local Netlify development, configure `MISTRAL_API_KEY`, `MISTRAL_MODEL`, and
-`SCOPE_ALLOWED_ORIGINS` in the ignored `.env` file (use `.env.example` as a reference without
-overwriting an existing `.env`), then run `netlify.cmd dev`. Point `api-config.js` and the manifest
-host permission to your local Netlify dev URL while testing, then restore your deployed URL.
+For local Netlify development, configure `MISTRAL_API_KEY` and `MISTRAL_MODEL` in the ignored
+`.env` file (use `.env.example` as a reference without overwriting an existing `.env`), then run
+`netlify.cmd dev`. Add any extra origins to `SCOPE_ALLOWED_ORIGINS` only if needed. Point
+`api-config.js` and the manifest host permission to your local Netlify dev URL while testing, then
+restore your deployed URL.
 
 After configuring the Netlify environment variables, link your site with `netlify.cmd link` and
 deploy with `netlify.cmd deploy --prod`, or push to its linked Git branch. Reload the unpacked

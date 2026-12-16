@@ -1,4 +1,4 @@
-importScripts("analysis-cache.js", "page-classifier.js");
+importScripts("analysis-cache.js", "page-classifier.js", "page-access.js");
 
 function clearTabAnalysis(tabId) {
   chrome.storage.local.remove(ScopeAnalysisCache.keysForTab(tabId)).catch((error) => {
@@ -26,8 +26,14 @@ async function openPolicyPopup(tab) {
 
   policyTabIds.add(tab.id);
   try {
+    await ScopePageAccess.markAutomaticPopup(chrome.storage.session, tab.id);
     await chrome.action.openPopup();
   } catch (error) {
+    try {
+      await ScopePageAccess.clearAutomaticPopupMarker(chrome.storage.session, tab.id);
+    } catch (cleanupError) {
+      console.error("Could not clear the automatic popup marker.", cleanupError);
+    }
     console.debug("Scope could not open its popup automatically.", error);
   }
 }

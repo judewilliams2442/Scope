@@ -292,6 +292,10 @@
     return { ...currentPreferences };
   }
 
+  function current() {
+    return { ...currentPreferences };
+  }
+
   function enabled(preferences) {
     return PREFERENCES.filter(({ key }) => preferences[key]);
   }
@@ -318,6 +322,7 @@
   globalThis.ScopeSettings = {
     initialize,
     refresh,
+    current,
     enabled,
     disabled,
     enabledTerms,

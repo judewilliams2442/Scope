@@ -4,6 +4,8 @@ const MAX_POLICY_BYTES = 100_000;
 const MAX_BODY_BYTES = 200_000;
 const MAX_OUTPUT_TOKENS = 4_096;
 const MISTRAL_TIMEOUT_MS = 50_000;
+const BUILT_IN_EXTENSION_ORIGIN =
+  "chrome-extension://dfbdheagddjfckjgpjoigkknjiiccgmm";
 const CATEGORIES = [
   "location_tracking",
   "ai_training",
@@ -191,10 +193,11 @@ function jsonResponse(status, payload, origin) {
 }
 
 function allowedOrigins() {
-  return (process.env.SCOPE_ALLOWED_ORIGINS ?? "")
+  const configuredOrigins = (process.env.SCOPE_ALLOWED_ORIGINS ?? "")
     .split(",")
     .map((origin) => origin.trim())
     .filter(Boolean);
+  return [BUILT_IN_EXTENSION_ORIGIN, ...configuredOrigins];
 }
 
 function upstreamError(status, detail = "") {

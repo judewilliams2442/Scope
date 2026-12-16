@@ -3,7 +3,9 @@
   "name": "Scope",
   "version": "0.1.0",
   "description": "Understand what a website's privacy policy and Terms of Service say.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3DE0Xx5Anqvba95uHw3Jpml6G2zF03Jdb12Yn0D/sm//7+3Sdqit56XN15ThDgQtih9JezTq5JtxwXyIK/r8ZiJG3tWjnEA74uUitdUCLIeoXkkRw27+u4frHZuZiOGKBoWkcGy9Vhjh0YXB9bsZdqzfnY38r7UEQTyM4jpLfgv9wL3iISl047zhWQnH9mMZVOxZTc+iheKiEGW1ZkkSx3HobhAEyydyw/N9GmkWi2OnId86RI/xIVYLQpuojjAW1qdBsL1bN0gm0e+nVMtlXWbyWdzQzKbDLhd1Br5SyO3VL6Q9uMA/VB1eQiVVRiwv4chk2ubTGqke3LPuavg7nQIDAQAB",
   "permissions": ["activeTab", "scripting", "storage", "tabs"],
+  "optional_host_permissions": ["http://*/*", "https://*/*"],
   "host_permissions": ["https://heroic-banoffee-57c451.netlify.app/*"],
   "background": {
     "service_worker": "background.js"
